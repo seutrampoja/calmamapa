@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>CalmaMapa — protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef4f1; --surface:#ffffff; --surface2:#e3ede8; --ink:#1c2b26; --muted:#52665e;
+  --line:#cfddd5; --primary:#0d7a67; --primary-ink:#ffffff; --primary-soft:#d7ece5;
+  --calm:#1e7d4f; --calm-bg:#dcf0e3; --warn:#8a5a00; --warn-bg:#f7ead0;
+  --high:#a33b2e; --high-bg:#f8e0da; --demo-bg:#e8e4f5; --demo-ink:#4b3f7a;
+  --radius:18px; --nav-h:74px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101714; --surface:#1a231f; --surface2:#232f2a; --ink:#e8f0ec; --muted:#a7bab1;
+    --line:#33423b; --primary:#2fae93; --primary-ink:#08130f; --primary-soft:#1d3830;
+    --calm:#7fd6a8; --calm-bg:#1c3828; --warn:#f2c877; --warn-bg:#3d3016;
+    --high:#f2a394; --high-bg:#40241f; --demo-bg:#2c2747; --demo-ink:#c9c0f2;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size:18px; line-height:1.5;
+  padding-bottom:calc(var(--nav-h) + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 16px);
+}
+main{max-width:680px; margin:0 auto; padding:20px 18px 8px}
+h1{font-size:30px; line-height:1.2; margin:4px 0 6px; letter-spacing:-.01em}
+h2{font-size:23px; line-height:1.25; margin:0 0 6px}
+h3{font-size:19px; margin:0 0 4px}
+p{margin:0 0 12px}
+.sub{color:var(--muted); font-size:17px}
+button{font:inherit; cursor:pointer; min-height:48px}
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible{
+  outline:3px solid var(--primary); outline-offset:2px;
+}
+.view{display:none}
+.view.active{display:block}
+
+.demo-note{
+  background:var(--demo-bg); color:var(--demo-ink); border-radius:14px;
+  padding:12px 16px; font-size:16px; margin:14px 0 18px;
+}
+.demo-note strong{display:block; font-size:17px}
+
+.search{margin:16px 0 12px}
+.search label{display:block; font-weight:700; margin-bottom:6px}
+.search input, .field input, .field select, .field textarea{
+  width:100%; font:inherit; color:var(--ink); background:var(--surface);
+  border:2px solid var(--line); border-radius:14px; padding:13px 15px; min-height:54px;
+}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px}
+.chip{
+  border:2px solid var(--line); background:var(--surface); color:var(--ink);
+  border-radius:999px; padding:8px 16px; font-size:16px; min-height:44px;
+}
+.chip[aria-pressed="true"]{background:var(--primary); border-color:var(--primary); color:var(--primary-ink); font-weight:700}
+
+.big-btn{
+  display:block; width:100%; border:none; border-radius:16px; padding:16px;
+  background:var(--primary); color:var(--primary-ink); font-size:20px; font-weight:700; min-height:60px;
+}
+.ghost-btn{
+  display:block; width:100%; border:2px solid var(--line); border-radius:16px; padding:14px;
+  background:var(--surface); color:var(--ink); font-size:18px; font-weight:700; min-height:56px;
+}
+.btn-row{display:flex; gap:10px; margin-top:14px}
+.btn-row>*{flex:1}
+
+.card{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+  padding:18px; margin:0 0 14px;
+}
+.card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+.place-meta{color:var(--muted); font-size:16px}
+.badge{
+  display:inline-block; border-radius:999px; padding:3px 12px; font-size:14px; font-weight:700;
+  white-space:nowrap;
+}
+.badge.demo{background:var(--demo-bg); color:var(--demo-ink)}
+.badge.mine{background:var(--primary-soft); color:var(--primary)}
+@media (prefers-color-scheme: dark){ .badge.mine{color:var(--calm)} }
+.level{font-size:20px; font-weight:700; border-radius:12px; padding:8px 14px; margin:12px 0; text-align:center}
+.level.calm{background:var(--calm-bg); color:var(--calm)}
+.level.warn{background:var(--warn-bg); color:var(--warn)}
+.level.high{background:var(--high-bg); color:var(--high)}
+.senses{display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; margin:6px 0 4px; font-size:16px}
+.sense{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.dots{display:inline-flex; gap:4px}
+.dot{width:13px; height:13px; border-radius:50%; background:var(--surface2); border:1px solid var(--line)}
+.dot.on1{background:var(--calm); border-color:var(--calm)}
+.dot.on2{background:#d99a16; border-color:#d99a16}
+.dot.on3{background:var(--high); border-color:var(--high)}
+.sense-word{color:var(--muted); font-size:15px}
+.extras{margin-top:10px; font-size:16px}
+.extras div{padding:3px 0}
+.db-line{color:var(--muted); font-size:16px; margin-top:6px}
+.obs{color:var(--muted); font-size:16px; margin-top:8px}
+.remove-btn{
+  margin-top:12px; background:none; border:none; color:var(--high);
+  font-size:16px; font-weight:700; padding:10px 4px; min-height:44px;
+}
+.empty{
+  background:var(--surface); border:1px dashed var(--line); border-radius:var(--radius);
+  padding:26px 20px; text-align:center; color:var(--muted);
+}
+
+.field{margin:0 0 16px}
+.field label{display:block; font-weight:700; margin-bottom:6px}
+.field .hint{color:var(--muted); font-size:15px; font-weight:400}
+.seg{display:flex; gap:8px}
+.seg button{
+  flex:1; border:2px solid var(--line); background:var(--surface); color:var(--ink);
+  border-radius:14px; padding:10px 4px; font-size:16px; min-height:54px;
+}
+.seg button[aria-pressed="true"]{background:var(--primary-soft); border-color:var(--primary); font-weight:700}
+.check{
+  display:flex; gap:12px; align-items:flex-start; background:var(--surface);
+  border:2px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 12px; cursor:pointer;
+}
+.check input{width:26px; height:26px; flex:none; margin-top:2px; accent-color:var(--primary)}
+.check span strong{display:block}
+.check span small{color:var(--muted); font-size:15px}
+.form-error{
+  display:none; background:var(--high-bg); color:var(--high); border-radius:12px;
+  padding:12px 16px; margin:0 0 14px; font-weight:700;
+}
+.form-error.show{display:block}
+.success{
+  display:none; background:var(--calm-bg); color:var(--calm); border-radius:12px;
+  padding:12px 16px; margin:0 0 14px; font-weight:700;
+}
+.success.show{display:block}
+
+.meter-box{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:24px 20px; text-align:center; margin:16px 0}
+.db-number{font-size:72px; font-weight:700; line-height:1; margin:6px 0 2px}
+.db-unit{color:var(--muted); font-size:17px}
+.db-class{font-size:21px; font-weight:700; margin:10px 0 4px}
+.meter-bar{height:18px; background:var(--surface2); border-radius:999px; overflow:hidden; margin:16px 0 6px}
+.meter-fill{height:100%; width:0%; background:var(--calm); border-radius:999px; transition:width .25s linear, background .25s linear}
+.meter-scale{display:flex; justify-content:space-between; color:var(--muted); font-size:14px}
+.privacy{background:var(--primary-soft); border-radius:14px; padding:14px 16px; font-size:16px; margin:0 0 16px}
+
+.situation{
+  display:block; width:100%; text-align:left; background:var(--surface);
+  border:2px solid var(--line); border-radius:var(--radius); padding:18px; margin:0 0 12px; color:var(--ink);
+}
+.situation strong{display:block; font-size:21px; margin-bottom:2px}
+.situation span{color:var(--muted); font-size:16px}
+.progress{color:var(--muted); font-weight:700; font-size:16px; margin:0 0 8px}
+.progress-bar{height:10px; background:var(--surface2); border-radius:999px; overflow:hidden; margin:0 0 18px}
+.progress-fill{height:100%; background:var(--primary); border-radius:999px; transition:width .2s linear}
+.step-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+.step-card .calm-text{font-size:19px}
+.say{
+  background:var(--surface2); border-radius:14px; padding:14px 16px; margin:14px 0; font-size:18px;
+}
+.say small{display:block; color:var(--muted); font-size:15px; font-weight:700; margin-bottom:2px}
+.surprise{background:var(--warn-bg); color:var(--ink); border-radius:14px; padding:14px 16px; margin:14px 0; font-size:17px}
+.surprise strong{color:var(--warn); display:block; margin-bottom:2px}
+.option{
+  display:block; width:100%; text-align:left; background:var(--surface);
+  border:2px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 10px;
+  font-size:18px; color:var(--ink); min-height:56px;
+}
+.option[aria-pressed="true"]{border-color:var(--primary); background:var(--primary-soft); font-weight:700}
+.feedback{
+  display:none; background:var(--calm-bg); color:var(--ink); border-radius:14px;
+  padding:14px 16px; margin:4px 0 14px; font-size:17px;
+}
+.feedback.show{display:block}
+.listen-btn{margin-top:14px}
+
+nav.bottom{
+  position:fixed; left:0; right:0; bottom:0; z-index:10;
+  background:var(--surface); border-top:1px solid var(--line);
+  padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+}
+nav.bottom .nav-inner{max-width:680px; margin:0 auto; display:flex}
+nav.bottom button{
+  flex:1; background:none; border:none; color:var(--muted); font-size:16px; font-weight:700;
+  padding:10px 4px 8px; min-height:var(--nav-h); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:2px;
+}
+nav.bottom button .ico{font-size:24px; line-height:1}
+nav.bottom button[aria-current="page"]{color:var(--primary)}
+nav.bottom button[aria-current="page"] .lbl{text-decoration:underline; text-underline-offset:4px}
+
+footer.note{color:var(--muted); font-size:15px; text-align:center; padding:18px 8px 4px}
+@media (max-width:420px){
+  h1{font-size:27px}
+  .senses{grid-template-columns:1fr}
+  .db-number{font-size:60px}
+}
+@media (prefers-reduced-motion: reduce){
+  .meter-fill,.progress-fill{transition:none}
+}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ============ LUGARES ============ -->
+  <section class="view active" id="view-lugares" aria-label="Lugares">
+    <h1>Onde está calmo?</h1>
+    <p class="sub">Veja barulho, luz, lotação e cheiro antes de sair de casa.</p>
+
+    <div class="demo-note">
+      <strong>Protótipo de demonstração</strong>
+      Os lugares abaixo são exemplos inventados para mostrar como funciona. Não são avaliações reais de lugares de verdade.
+    </div>
+
+    <div class="success" id="save-success" role="status"></div>
+
+    <div class="search">
+      <label for="search-input">Buscar por bairro ou lugar</label>
+      <input id="search-input" type="search" placeholder="Ex.: Centro, mercado, clínica…" autocomplete="off">
+    </div>
+
+    <div class="chips" role="group" aria-label="Filtrar lugares">
+      <button class="chip" data-filter="todos" aria-pressed="true">Todos</button>
+      <button class="chip" data-filter="calmos" aria-pressed="false">Mais calmos</button>
+      <button class="chip" data-filter="sala" aria-pressed="false">Sala de descompressão</button>
+      <button class="chip" data-filter="silencioso" aria-pressed="false">Horário silencioso</button>
+    </div>
+
+    <div id="place-list"></div>
+    <div class="empty" id="place-empty" hidden>
+      <p><strong>Nenhum lugar encontrado.</strong></p>
+      <p>Tente outro bairro — ou cadastre o primeiro lugar de lá.</p>
+    </div>
+
+    <button class="big-btn" id="open-form">+ Cadastrar um lugar</button>
+    <div class="btn-row">
+      <button class="ghost-btn" id="download-places">⬇ Baixar arquivo dos lugares</button>
+    </div>
+    <footer class="note">CalmaMapa é um nome provisório. Lugares que você cadastra ficam só nesta tela — baixe o arquivo para guardar.</footer>
+  </section>
+
+  <!-- ============ CADASTRO ============ -->
+  <section class="view" id="view-cadastro" aria-label="Cadastrar lugar">
+    <h1>Cadastrar um lugar</h1>
+    <p class="sub">Conte como o lugar é para os sentidos. Leva menos de um minuto.</p>
+
+    <div class="form-error" id="form-error" role="alert"></div>
+
+    <form id="place-form" novalidate>
+      <div class="field">
+        <label for="f-nome">Nome do lugar</label>
+        <input id="f-nome" type="text" placeholder="Ex.: Mercado da esquina" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="f-bairro">Bairro</label>
+        <input id="f-bairro" type="text" placeholder="Ex.: Centro" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="f-tipo">Tipo de lugar</label>
+        <select id="f-tipo">
+          <option>Mercado / loja</option>
+          <option>Restaurante / lanchonete</option>
+          <option>Clínica / saúde</option>
+          <option>Escola</option>
+          <option>Igreja</option>
+          <option>Parque / praça</option>
+          <option>Banco / serviço público</option>
+          <option>Outro</option>
+        </select>
+      </div>
+
+      <div id="sense-fields"></div>
+
+      <label class="check" for="f-sala">
+        <input type="checkbox" id="f-sala">
+        <span><strong>Tem sala de descompressão</strong>
+        <small>Um cantinho calmo para descansar dos estímulos.</small></span>
+      </label>
+
+      <label class="check" for="f-silencioso">
+        <input type="checkbox" id="f-silencioso">
+        <span><strong>Tem horário silencioso</strong>
+        <small>Horário com menos barulho, luz mais baixa ou menos gente.</small></span>
+      </label>
+
+      <div class="field" id="f-horario-wrap" hidden>
+        <label for="f-horario">Qual é o horário silencioso? <span class="hint">(se souber)</span></label>
+        <input id="f-horario" type="text" placeholder="Ex.: segunda a sexta, das 8h às 9h" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="f-db">Barulho medido <span class="hint">(decibéis aproximados, se você mediu)</span></label>
+        <input id="f-db" type="number" inputmode="numeric" min="20" max="120" placeholder="Ex.: 55">
+      </div>
+      <button type="button" class="ghost-btn" id="form-to-meter" style="margin-bottom:16px">🎙 Medir o barulho agora</button>
+
+      <div class="field">
+        <label for="f-obs">Observação <span class="hint">(opcional)</span></label>
+        <textarea id="f-obs" rows="3" placeholder="Ex.: a música fica alta perto do caixa; o fundo da loja é mais calmo."></textarea>
+      </div>
+
+      <button type="submit" class="big-btn">Salvar lugar</button>
+      <div class="btn-row">
+        <button type="button" class="ghost-btn" id="cancel-form">Voltar sem salvar</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ MEDIDOR ============ -->
+  <section class="view" id="view-medir" aria-label="Medir o barulho">
+    <h1>Medir o barulho</h1>
+    <p class="sub">Use o microfone do celular para estimar o barulho do lugar.</p>
+
+    <div class="privacy">
+      <strong>Sem gravar nada.</strong> O som é medido na hora e descartado. Nenhum áudio é gravado, guardado ou enviado.
+    </div>
+
+    <div class="meter-box">
+      <div class="db-unit">barulho aproximado</div>
+      <div class="db-number" id="db-number">––</div>
+      <div class="db-unit">decibéis (dB)</div>
+      <div class="db-class" id="db-class">Toque no botão para começar</div>
+      <div class="meter-bar" aria-hidden="true"><div class="meter-fill" id="meter-fill"></div></div>
+      <div class="meter-scale" aria-hidden="true"><span>30 · silêncio</span><span>60 · conversa</span><span>90 · muito alto</span></div>
+    </div>
+
+    <p class="sub" id="meter-error" role="alert" hidden></p>
+
+    <button class="big-btn" id="meter-toggle">🎙 Ligar o microfone</button>
+    <div class="btn-row">
+      <button class="ghost-btn" id="meter-use" disabled>Usar este valor no cadastro</button>
+    </div>
+    <footer class="note">É uma estimativa pelo celular, não um aparelho profissional. Serve para comparar lugares: quanto menor o número, mais calmo.</footer>
+  </section>
+
+  <!-- ============ ENSAIO ============ -->
+  <section class="view" id="view-ensaio" aria-label="Ensaio social">
+    <div id="ensaio-home">
+      <h1>Ensaio social</h1>
+      <p class="sub">Treine uma situação antes de ela acontecer, passo a passo e sem pressa.</p>
+      <div class="demo-note">
+        <strong>Roteiro guiado de demonstração</strong>
+        Neste protótipo não é inteligência artificial: é um roteiro pronto, escrito para treinar. Você escolhe as respostas e pode voltar quando quiser.
+      </div>
+      <div id="situation-list"></div>
+      <footer class="note">Não existe resposta errada aqui. O ensaio é para você se sentir mais seguro.</footer>
+    </div>
+
+    <div id="ensaio-run" hidden>
+      <p class="progress" id="step-progress"></p>
+      <div class="progress-bar" aria-hidden="true"><div class="progress-fill" id="step-progress-fill"></div></div>
+      <div class="step-card">
+        <h2 id="step-title"></h2>
+        <p class="calm-text" id="step-text"></p>
+        <div class="say" id="step-say" hidden><small id="step-say-who"></small><span id="step-say-text"></span></div>
+        <div id="step-options"></div>
+        <div class="feedback" id="step-feedback" role="status"></div>
+        <div class="surprise" id="step-surprise" hidden><strong>E se acontecer um imprevisto?</strong><span id="step-surprise-text"></span></div>
+        <button class="ghost-btn listen-btn" id="step-listen">🔊 Ouvir este passo</button>
+      </div>
+      <div class="btn-row">
+        <button class="ghost-btn" id="step-back">← Voltar</button>
+        <button class="big-btn" id="step-next" style="flex:1">Avançar →</button>
+      </div>
+      <div class="btn-row">
+        <button class="ghost-btn" id="step-quit">Sair do ensaio</button>
+      </div>
+    </div>
+
+    <div id="ensaio-done" hidden>
+      <h1>Ensaio terminado 🌿</h1>
+      <p class="sub" id="done-text"></p>
+      <div class="card">
+        <h3>Leve com você</h3>
+        <p id="done-tip" style="margin:0"></p>
+      </div>
+      <button class="big-btn" id="done-again">Treinar de novo</button>
+      <div class="btn-row">
+        <button class="ghost-btn" id="done-download">⬇ Baixar o roteiro</button>
+        <button class="ghost-btn" id="done-home">Outras situações</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="bottom" aria-label="Navegação principal">
+  <div class="nav-inner">
+    <button data-nav="lugares" aria-current="page"><span class="ico" aria-hidden="true">📍</span><span class="lbl">Lugares</span></button>
+    <button data-nav="medir"><span class="ico" aria-hidden="true">🎙</span><span class="lbl">Medir som</span></button>
+    <button data-nav="ensaio"><span class="ico" aria-hidden="true">🌿</span><span class="lbl">Ensaio</span></button>
+  </div>
+</nav>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- dados de demonstração (exemplos, não são lugares reais) ---------- */
+var places = [
+  { id:1, demo:true, nome:"Exemplo — Biblioteca do Bairro", bairro:"Centro", tipo:"Outro",
+    barulho:1, luz:1, lotacao:1, cheiro:1, sala:true, silencioso:true,
+    horario:"terça a quinta, das 9h às 11h (exemplo)", db:42,
+    obs:"Exemplo de lugar calmo: pouca gente de manhã e um cantinho de leitura silencioso." },
+  { id:2, demo:true, nome:"Exemplo — Mercado Grande", bairro:"Vila Nova", tipo:"Mercado / loja",
+    barulho:3, luz:3, lotacao:3, cheiro:2, sala:false, silencioso:true,
+    horario:"segunda, das 8h às 9h (exemplo)", db:78,
+    obs:"Exemplo de lugar com muito estímulo: música alta, luz forte e fila no caixa. No horário silencioso fica bem mais calmo." },
+  { id:3, demo:true, nome:"Exemplo — Clínica Odontológica", bairro:"Jardim", tipo:"Clínica / saúde",
+    barulho:2, luz:2, lotacao:1, cheiro:2, sala:true, silencioso:false,
+    horario:"", db:55,
+    obs:"Exemplo de lugar no meio: cheiro de produto de limpeza e barulho do motor do dentista, mas tem sala de espera calma." }
+];
+var nextId = 4;
+
+var SENSES = [
+  { key:"barulho", label:"Barulho", words:["Baixo","Médio","Alto"] },
+  { key:"luz",     label:"Luz",     words:["Suave","Média","Forte / piscando"] },
+  { key:"lotacao", label:"Lotação", words:["Pouca gente","Alguma gente","Muita gente"] },
+  { key:"cheiro",  label:"Cheiro",  words:["Fraco","Médio","Forte"] }
+];
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function norm(s){
+  return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+function levelOf(p){
+  var avg = (p.barulho + p.luz + p.lotacao + p.cheiro) / 4;
+  if (avg <= 1.5) return { cls:"calm", text:"🌿 Calmo" };
+  if (avg <= 2.25) return { cls:"warn", text:"🟡 Atenção: algum estímulo" };
+  return { cls:"high", text:"🔴 Muito estímulo" };
+}
+function dotsHtml(v){
+  var out = '<span class="dots" aria-hidden="true">';
+  for (var i=1;i<=3;i++) out += '<span class="dot' + (i<=v ? " on"+v : "") + '"></span>';
+  return out + "</span>";
+}
+
+/* ---------- navegação ---------- */
+var views = {
+  lugares: document.getElementById("view-lugares"),
+  cadastro: document.getElementById("view-cadastro"),
+  medir: document.getElementById("view-medir"),
+  ensaio: document.getElementById("view-ensaio")
+};
+var navBtns = Array.prototype.slice.call(document.querySelectorAll("[data-nav]"));
+function show(name){
+  Object.keys(views).forEach(function(k){ views[k].classList.toggle("active", k===name); });
+  navBtns.forEach(function(b){
+    if (b.getAttribute("data-nav")===name) b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
+  if (name !== "medir") stopMeter();
+  stopSpeech();
+  window.scrollTo(0,0);
+}
+navBtns.forEach(function(b){
+  b.addEventListener("click", function(){ show(b.getAttribute("data-nav")); });
+});
+
+/* ---------- lista de lugares ---------- */
+var listEl = document.getElementById("place-list");
+var emptyEl = document.getElementById("place-empty");
+var searchEl = document.getElementById("search-input");
+var activeFilter = "todos";
+
+function matches(p){
+  var q = norm(searchEl.value.trim());
+  if (q && norm(p.nome+" "+p.bairro+" "+p.tipo).indexOf(q) === -1) return false;
+  if (activeFilter === "calmos" && levelOf(p).cls !== "calm") return false;
+  if (activeFilter === "sala" && !p.sala) return false;
+  if (activeFilter === "silencioso" && !p.silencioso) return false;
+  return true;
+}
+
+function renderPlaces(){
+  var visible = places.filter(matches);
+  emptyEl.hidden = visible.length > 0;
+  listEl.innerHTML = visible.map(function(p){
+    var lv = levelOf(p);
+    var senses = SENSES.map(function(s){
+      return '<div class="sense"><span>' + s.label + '</span>' + dotsHtml(p[s.key]) +
+        '<span class="sense-word">' + esc(s.words[p[s.key]-1]) + "</span></div>";
+    }).join("");
+    var extras = "";
+    extras += "<div>" + (p.sala ? "✅ Tem sala de descompressão" : "— Sem sala de descompressão") + "</div>";
+    extras += "<div>" + (p.silencioso
+      ? "🔇 Horário silencioso" + (p.horario ? ": " + esc(p.horario) : "")
+      : "— Sem horário silencioso") + "</div>";
+    return '<article class="card">' +
+      '<div class="card-top"><div><h3>' + esc(p.nome) + '</h3>' +
+      '<div class="place-meta">' + esc(p.tipo) + " · Bairro " + esc(p.bairro) + "</div></div>" +
+      (p.demo ? '<span class="badge demo">DEMONSTRAÇÃO</span>' : '<span class="badge mine">VOCÊ CADASTROU</span>') +
+      "</div>" +
+      '<div class="level ' + lv.cls + '">' + lv.text + "</div>" +
+      '<div class="senses">' + senses + "</div>" +
+      '<div class="extras">' + extras + "</div>" +
+      (p.db ? '<div class="db-line">🎙 Barulho medido: cerca de ' + p.db + " dB" + (p.demo ? " (exemplo)" : "") + "</div>" : "") +
+      (p.obs ? '<p class="obs">' + esc(p.obs) + "</p>" : "") +
+      (p.demo ? "" : '<button class="remove-btn" data-remove="' + p.id + '">Remover este cadastro</button>') +
+      "</article>";
+  }).join("");
+
+  Array.prototype.forEach.call(listEl.querySelectorAll("[data-remove]"), function(btn){
+    btn.addEventListener("click", function(){
+      var id = Number(btn.getAttribute("data-remove"));
+      places = places.filter(function(p){ return p.id !== id; });
+      renderPlaces();
+    });
+  });
+}
+searchEl.addEventListener("input", renderPlaces);
+Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(chip){
+  chip.addEventListener("click", function(){
+    activeFilter = chip.getAttribute("data-filter");
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(c){
+      c.setAttribute("aria-pressed", c===chip ? "true" : "false");
+    });
+    renderPlaces();
+  });
+});
+
+/* ---------- cadastro ---------- */
+var senseValues = { barulho:2, luz:2, lotacao:2, cheiro:2 };
+var senseFields = document.getElementById("sense-fields");
+senseFields.innerHTML = SENSES.map(function(s){
+  var btns = s.words.map(function(w,i){
+    return '<button type="button" data-sense="' + s.key + '" data-value="' + (i+1) +
+      '" aria-pressed="' + (senseValues[s.key]===i+1) + '">' + esc(w) + "</button>";
+  }).join("");
+  return '<div class="field"><label>' + s.label + '</label><div class="seg" role="group" aria-label="' + s.label + '">' + btns + "</div></div>";
+}).join("");
+Array.prototype.forEach.call(senseFields.querySelectorAll("[data-sense]"), function(btn){
+  btn.addEventListener("click", function(){
+    var key = btn.getAttribute("data-sense");
+    senseValues[key] = Number(btn.getAttribute("data-value"));
+    Array.prototype.forEach.call(senseFields.querySelectorAll('[data-sense="'+key+'"]'), function(b){
+      b.setAttribute("aria-pressed", b===btn ? "true" : "false");
+    });
+  });
+});
+
+var silenciosoCheck = document.getElementById("f-silencioso");
+silenciosoCheck.addEventListener("change", function(){
+  document.getElementById("f-horario-wrap").hidden = !silenciosoCheck.checked;
+});
+
+document.getElementById("open-form").addEventListener("click", function(){ show("cadastro"); });
+document.getElementById("cancel-form").addEventListener("click", function(){ show("lugares"); });
+document.getElementById("form-to-meter").addEventListener("click", function(){ show("medir"); });
+
+document.getElementById("place-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var nome = document.getElementById("f-nome").value.trim();
+  var bairro = document.getElementById("f-bairro").value.trim();
+  var err = document.getElementById("form-error");
+  if (!nome || !bairro){
+    err.textContent = "Falta preencher " + (!nome && !bairro ? "o nome do lugar e o bairro." : (!nome ? "o nome do lugar." : "o bairro."));
+    err.classList.add("show");
+    (nome ? document.getElementById("f-bairro") : document.getElementById("f-nome")).focus();
+    return;
+  }
+  err.classList.remove("show");
+  var dbRaw = document.getElementById("f-db").value.trim();
+  var db = dbRaw ? Math.round(Number(dbRaw)) : null;
+  if (db !== null && (isNaN(db) || db < 20 || db > 120)) db = null;
+
+  places.unshift({
+    id: nextId++, demo:false, nome:nome, bairro:bairro,
+    tipo: document.getElementById("f-tipo").value,
+    barulho:senseValues.barulho, luz:senseValues.luz,
+    lotacao:senseValues.lotacao, cheiro:senseValues.cheiro,
+    sala: document.getElementById("f-sala").checked,
+    silencioso: silenciosoCheck.checked,
+    horario: document.getElementById("f-horario").value.trim(),
+    db: db,
+    obs: document.getElementById("f-obs").value.trim()
+  });
+
+  document.getElementById("place-form").reset();
+  document.getElementById("f-horario-wrap").hidden = true;
+  searchEl.value = "";
+  activeFilter = "todos";
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(c){
+    c.setAttribute("aria-pressed", c.getAttribute("data-filter")==="todos" ? "true" : "false");
+  });
+  renderPlaces();
+  show("lugares");
+  var ok = document.getElementById("save-success");
+  ok.textContent = "✅ “" + nome + "” foi cadastrado e já aparece na lista. Ele fica só nesta tela — baixe o arquivo para guardar.";
+  ok.classList.add("show");
+});
+
+/* ---------- baixar arquivo ---------- */
+function downloadText(filename, text){
+  var blob = new Blob([text], { type:"text/plain;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+}
+document.getElementById("download-places").addEventListener("click", function(){
+  var lines = ["CalmaMapa — lugares (protótipo de demonstração)", ""];
+  places.forEach(function(p){
+    lines.push((p.demo ? "[DEMONSTRAÇÃO] " : "[VOCÊ CADASTROU] ") + p.nome);
+    lines.push("  " + p.tipo + " · Bairro " + p.bairro + " · " + levelOf(p).text.replace(/^\S+\s/,""));
+    SENSES.forEach(function(s){ lines.push("  " + s.label + ": " + s.words[p[s.key]-1]); });
+    lines.push("  Sala de descompressão: " + (p.sala ? "sim" : "não"));
+    lines.push("  Horário silencioso: " + (p.silencioso ? ("sim" + (p.horario ? " — " + p.horario : "")) : "não"));
+    if (p.db) lines.push("  Barulho medido: cerca de " + p.db + " dB");
+    if (p.obs) lines.push("  Observação: " + p.obs);
+    lines.push("");
+  });
+  downloadText("calmamapa-lugares.txt", lines.join("\n"));
+});
+
+/* ---------- medidor de som (sem gravar) ---------- */
+var meterStream = null, meterCtx = null, meterRaf = null, currentDb = null, smoothDb = null;
+var dbNumber = document.getElementById("db-number");
+var dbClass = document.getElementById("db-class");
+var meterFill = document.getElementById("meter-fill");
+var meterToggle = document.getElementById("meter-toggle");
+var meterUse = document.getElementById("meter-use");
+var meterError = document.getElementById("meter-error");
+
+function classifyDb(db){
+  if (db < 45) return { text:"🌿 Bem calmo", color:"var(--calm)" };
+  if (db < 60) return { text:"🟢 Calmo, como uma conversa baixa", color:"var(--calm)" };
+  if (db < 75) return { text:"🟡 Barulho médio, como uma rua movimentada", color:"#d99a16" };
+  if (db < 85) return { text:"🟠 Alto — pode cansar rápido", color:"#d96c16" };
+  return { text:"🔴 Muito alto — considere protetor de ouvido ou sair", color:"var(--high)" };
+}
+function stopMeter(){
+  if (meterRaf) cancelAnimationFrame(meterRaf);
+  meterRaf = null;
+  if (meterStream){ meterStream.getTracks().forEach(function(t){ t.stop(); }); meterStream = null; }
+  if (meterCtx){ meterCtx.close().catch(function(){}); meterCtx = null; }
+  meterToggle.textContent = "🎙 Ligar o microfone";
+}
+meterToggle.addEventListener("click", function(){
+  if (meterStream){ stopMeter(); dbClass.textContent = "Microfone desligado. Nada foi gravado."; return; }
+  meterError.hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    meterError.textContent = "Este aparelho ou navegador não liberou o microfone aqui. Você ainda pode cadastrar o lugar sem medir.";
+    meterError.hidden = false;
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } })
+    .then(function(stream){
+      meterStream = stream;
+      meterToggle.textContent = "⏹ Desligar o microfone";
+      var AC = window.AudioContext || window.webkitAudioContext;
+      meterCtx = new AC();
+      var source = meterCtx.createMediaStreamSource(stream);
+      var analyser = meterCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+      var buf = new Float32Array(analyser.fftSize);
+      smoothDb = null;
+      var tick = function(){
+        analyser.getFloatTimeDomainData(buf);
+        var sum = 0;
+        for (var i=0;i<buf.length;i++) sum += buf[i]*buf[i];
+        var rms = Math.sqrt(sum / buf.length);
+        var db = rms > 0 ? 20 * Math.log10(rms) + 92 : 25;
+        db = Math.max(25, Math.min(110, db));
+        smoothDb = smoothDb === null ? db : smoothDb * 0.75 + db * 0.25;
+        currentDb = Math.round(smoothDb);
+        var c = classifyDb(currentDb);
+        dbNumber.textContent = currentDb;
+        dbClass.textContent = c.text;
+        meterFill.style.width = Math.max(0, Math.min(100, (currentDb-25)/(100-25)*100)) + "%";
+        meterFill.style.background = c.color;
+        meterUse.disabled = false;
+        meterRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    })
+    .catch(function(){
+      meterError.textContent = "O microfone não foi liberado. Sem problema: você pode cadastrar o lugar sem medir, ou permitir o microfone nas configurações do navegador e tentar de novo.";
+      meterError.hidden = false;
+    });
+});
+meterUse.addEventListener("click", function(){
+  if (currentDb === null) return;
+  document.getElementById("f-db").value = currentDb;
+  stopMeter();
+  show("cadastro");
+});
+
+/* ---------- ensaio social (roteiro guiado) ---------- */
+var SITUATIONS = [
+  {
+    id:"dentista", icon:"🦷", title:"Ir ao dentista",
+    desc:"Chegar, esperar, sentar na cadeira e pedir uma pausa se precisar.",
+    tip:"Combine um sinal de pausa antes de começar: levantar a mão significa “para um pouco, por favor”. Você pode pedir pausa quantas vezes precisar.",
+    steps:[
+      { title:"Chegando na recepção",
+        text:"Você entra e vai até o balcão. Respire devagar. Não precisa falar muito: dizer seu nome e o horário já resolve.",
+        who:"Você pode dizer", say:"“Bom dia. Meu nome é ____ e tenho consulta às ____.”",
+        options:[
+          { t:"Dizer nome e horário", f:"Isso mesmo. A recepcionista vai conferir na agenda e pedir para você esperar sentado." },
+          { t:"Mostrar a confirmação no celular", f:"Também funciona muito bem. Mostrar a tela evita ter que falar se você estiver nervoso." }
+        ],
+        surprise:"Se a recepção estiver cheia e barulhenta, você pode esperar perto da porta ou do lado de fora e avisar: “Vou esperar ali fora, me chama quando for minha vez?”" },
+      { title:"Esperando sua vez",
+        text:"Sentar e esperar pode demorar. Leve fone de ouvido, celular ou algo para as mãos. Esperar não é um teste: você pode só descansar.",
+        options:[
+          { t:"Usar fone ou protetor de ouvido", f:"Boa ideia. Diminuir o barulho da sala de espera guarda sua energia para a consulta." },
+          { t:"Perguntar quanto tempo falta", f:"Pode perguntar sem problema: “Falta muito para a minha vez?” Saber o tempo ajuda a se preparar." }
+        ],
+        surprise:"Se atrasar muito e você não aguentar esperar, pode remarcar: “Hoje não vou conseguir esperar. Posso marcar outro dia?” Remarcar não é desistir." },
+      { title:"Sentando na cadeira",
+        text:"O dentista vai pedir para você sentar e deitar um pouco. A luz é forte: você pode fechar os olhos ou pedir óculos de proteção.",
+        who:"O dentista pode perguntar", say:"“Está sentindo alguma dor? Em qual dente?”",
+        options:[
+          { t:"Apontar onde dói", f:"Apontar funciona. Você não precisa saber o nome do dente nem explicar perfeito." },
+          { t:"Dizer “não sei, é aqui”", f:"Tudo bem não saber. O dentista vai olhar e descobrir junto com você." }
+        ],
+        surprise:"Se a luz incomodar, diga: “A luz está forte para mim. Posso fechar os olhos?” Quase sempre a resposta é sim." },
+      { title:"O barulho do motorzinho",
+        text:"O motor do dentista faz um barulho agudo. Ele não significa dor: é só o som da ferramenta. Fone de ouvido com música pode ajudar, se o dentista deixar.",
+        options:[
+          { t:"Pedir para usar fone de ouvido", f:"Muitos dentistas aceitam. Pergunte antes de começar: “Posso usar fone durante o atendimento?”" },
+          { t:"Segurar algo nas mãos", f:"Apertar uma bolinha ou a própria mão ajuda a descarregar a tensão." }
+        ],
+        surprise:"Se o barulho ficar insuportável, levante a mão: é o sinal de pausa combinado. O dentista para e você respira." },
+      { title:"Se doer ou cansar",
+        text:"Sentir dor não é obrigação. Você pode pedir pausa, mais anestesia ou parar por hoje. Quem manda no seu corpo é você.",
+        who:"Você pode dizer (ou sinalizar)", say:"“Está doendo. Pode parar um pouco?”",
+        options:[
+          { t:"Levantar a mão para pausar", f:"Perfeito. Com a boca aberta é difícil falar — por isso o sinal com a mão é tão importante." },
+          { t:"Pedir mais anestesia", f:"Pode pedir: “Ainda estou sentindo. Dá para colocar mais anestesia?” Isso é comum e esperado." }
+        ],
+        surprise:"Se você travar e não conseguir falar, tudo bem: levante a mão, sente-se devagar e respire. Ninguém pode continuar sem você deixar." },
+      { title:"Terminando a consulta",
+        text:"No fim, o dentista explica o que foi feito e se precisa voltar. Se não entender, peça para escrever no papel ou mandar por mensagem.",
+        who:"Você pode perguntar", say:"“Preciso voltar outro dia? Pode anotar para mim?”",
+        options:[
+          { t:"Pedir tudo anotado", f:"Ótimo. Papel ou mensagem no celular evita esquecer as orientações em casa." },
+          { t:"Marcar o retorno na recepção", f:"Isso. Você já sai com o próximo dia marcado e não precisa ligar depois." }
+        ],
+        surprise:"Se ficar alguma dúvida depois, você pode ligar ou mandar mensagem para a clínica no outro dia. Não precisa resolver tudo na hora." }
+    ]
+  },
+  {
+    id:"entrevista", icon:"💼", title:"Entrevista de emprego",
+    desc:"Chegar, se apresentar, responder perguntas e encerrar bem.",
+    tip:"Leve uma frase pronta sobre você: seu nome, o que você sabe fazer e o que procura. Treinar essa frase em voz alta antes ajuda muito.",
+    steps:[
+      { title:"Chegando ao local",
+        text:"Chegue uns 10 minutos antes. Na entrada, diga seu nome e que veio para a entrevista. Se não souber onde é, perguntar é normal.",
+        who:"Você pode dizer", say:"“Bom dia. Sou ____, vim para a entrevista das ____.”",
+        options:[
+          { t:"Dizer nome e horário", f:"Simples e direto. A pessoa da recepção vai te encaminhar ou pedir para esperar." },
+          { t:"Perguntar onde é a entrevista", f:"Perguntar não é fraqueza: “Onde é a entrevista para a vaga de ____?” Todo mundo pergunta." }
+        ],
+        surprise:"Se você se atrasar por causa do ônibus, avise assim que der: “Estou a caminho, vou atrasar uns 10 minutos. Ainda posso ir?” Avisar mostra responsabilidade." },
+      { title:"Cumprimentando",
+        text:"Quando chamarem seu nome, levante, sorria se conseguir e cumprimente. Aperto de mão só se você se sentir bem com isso.",
+        who:"A pessoa pode dizer", say:"“Olá, pode sentar. Como você está?”",
+        options:[
+          { t:"“Estou bem, obrigado. E você?”", f:"Resposta curta e educada. Não precisa contar como foi seu dia inteiro." },
+          { t:"Acenar e sentar", f:"Também vale. Um aceno com a cabeça e um “bom dia” já cumprem o cumprimento." }
+        ],
+        surprise:"Se você travar e não sair palavra, respire e diga: “Estou um pouco nervoso.” Quase todo entrevistador entende — eles também já passaram por isso." },
+      { title:"“Fale um pouco de você”",
+        text:"Essa pergunta aparece em quase toda entrevista. Use sua frase pronta: nome, experiência e o que você procura. Um minuto basta.",
+        who:"Exemplo de resposta", say:"“Trabalhei com vendas por vários anos, gosto de atender pessoas e estou procurando uma oportunidade aqui na região.”",
+        options:[
+          { t:"Usar a frase treinada", f:"Isso. Frase pronta não é fingimento: é preparação. Todo candidato bom se prepara." },
+          { t:"Contar sua última experiência", f:"Também funciona: diga onde trabalhou por último e o que fazia lá, em poucas palavras." }
+        ],
+        surprise:"Se esquecer o que ia dizer no meio, pode parar e recomeçar: “Deixa eu começar de novo.” Ninguém perde a vaga por isso." },
+      { title:"Ponto forte e dificuldade",
+        text:"Podem perguntar seu ponto forte e uma dificuldade. Escolha um ponto forte verdadeiro e uma dificuldade leve, mostrando o que faz para lidar com ela.",
+        who:"Exemplo de resposta", say:"“Sou pontual e organizado. Às vezes fico nervoso com barulho, então uso protetor de ouvido quando dá.”",
+        options:[
+          { t:"Ponto forte com exemplo", f:"Exemplo convence: “Sou organizado — no meu último trabalho eu cuidava da lista de pedidos sem atrasar.”" },
+          { t:"Dificuldade com solução", f:"Mostrar a solução é o segredo: não é só o problema, é como você lida com ele." }
+        ],
+        surprise:"Se perguntarem algo que você não sabe responder, diga: “Isso eu ainda não sei, mas aprendo rápido.” Honestidade vale mais que inventar." },
+      { title:"Salário, horário e perguntas suas",
+        text:"No fim, costumam perguntar se você tem alguma dúvida. Perguntar sobre horário, salário e tarefas é seu direito — e mostra interesse.",
+        who:"Você pode perguntar", say:"“Qual é o horário de trabalho? E o salário é quanto?”",
+        options:[
+          { t:"Perguntar horário e salário", f:"Pergunta normal e esperada. Você precisa saber se a vaga cabe na sua vida." },
+          { t:"Perguntar como é o dia a dia", f:"Boa: “Como é um dia normal nessa função?” Ajuda você a imaginar se combina com você." }
+        ],
+        surprise:"Se falarem um salário menor do que você precisa, você pode pensar antes de responder: “Posso pensar e te retorno amanhã?” Não precisa aceitar na hora." },
+      { title:"Encerrando a entrevista",
+        text:"Agradeça, pergunte quando terá resposta e se despeça. Depois, em casa, anote o que lembra: isso ajuda na próxima entrevista.",
+        who:"Você pode dizer", say:"“Obrigado pela oportunidade. Quando vocês dão a resposta?”",
+        options:[
+          { t:"Agradecer e perguntar o prazo", f:"Fechamento perfeito: educado e você sai sabendo quando esperar a resposta." },
+          { t:"Só agradecer e sair", f:"Também está ótimo. Um “muito obrigado” com calma encerra bem." }
+        ],
+        surprise:"Se não chamarem, não significa que você é ruim: muitas vagas têm dezenas de candidatos. Cada entrevista treinada deixa a próxima mais fácil." }
+    ]
+  },
+  {
+    id:"banco", icon:"🏦", title:"Resolver algo no banco",
+    desc:"Pegar senha, esperar, explicar o problema e sair com o comprovante.",
+    tip:"Leve documento com foto e anote num papel o que você precisa resolver. Mostrar o papel é tão válido quanto falar.",
+    steps:[
+      { title:"Chegando e pegando a senha",
+        text:"Na entrada do banco, um funcionário ou uma máquina entrega a senha. Diga o que você veio fazer, em poucas palavras.",
+        who:"Você pode dizer", say:"“Bom dia. Vim resolver um problema com meu cartão.”",
+        options:[
+          { t:"Dizer o assunto em uma frase", f:"Uma frase basta. A pessoa vai te dar a senha certa para o seu caso." },
+          { t:"Mostrar o papel com o assunto anotado", f:"Funciona muito bem, principalmente se o banco estiver barulhento." }
+        ],
+        surprise:"Se pedirem para você usar o caixa eletrônico e você não souber, diga: “Prefiro atendimento com uma pessoa, por favor.” É um direito seu." },
+      { title:"Esperando chamar",
+        text:"Sente-se onde consiga ver o painel das senhas. Fone de ouvido ajuda com o barulho. Guarde a senha na mão ou no bolso.",
+        options:[
+          { t:"Sentar perto do painel", f:"Boa. Ver os números avançando ajuda a saber quanto falta." },
+          { t:"Usar fone e olhar o painel de vez em quando", f:"Também funciona — só não esqueça de conferir o painel para não perder a vez." }
+        ],
+        surprise:"Se sua senha passar e você não perceber, não precisa ir embora: mostre a senha a um funcionário e explique. Geralmente chamam de novo." },
+      { title:"No guichê: explicando o problema",
+        text:"Quando chamarem, vá ao guichê, cumprimente e explique o problema devagar. Leve o documento: quase tudo no banco pede documento.",
+        who:"Você pode dizer", say:"“Meu cartão parou de funcionar ontem. Pode me ajudar?”",
+        options:[
+          { t:"Explicar com suas palavras", f:"Isso. Fale do seu jeito; o atendente está acostumado a ouvir de vários jeitos." },
+          { t:"Entregar o papel com tudo anotado", f:"Ótima estratégia. O atendente lê e já entende, sem você precisar repetir." }
+        ],
+        surprise:"Se não entender o que o atendente falou, peça: “Pode repetir mais devagar? Não entendi.” Pedir de novo é normal." },
+      { title:"Senha e cartão: cuidado",
+        text:"Ninguém do banco pode pedir sua senha. Nem por telefone, nem por mensagem, nem pessoalmente. Senha é só sua.",
+        who:"Se alguém pedir sua senha", say:"“Não passo minha senha para ninguém.”",
+        options:[
+          { t:"Digitar a senha só na maquininha", f:"Certo. Você mesmo digita, cobrindo com a mão. Ninguém precisa ver." },
+          { t:"Recusar se pedirem a senha", f:"Perfeito. Quem pede senha não é do banco de verdade, mesmo se parecer." }
+        ],
+        surprise:"Se ligarem dizendo que é do banco e pedirem senha ou código, desligue. Depois ligue você mesmo para o número oficial atrás do cartão." },
+      { title:"Se o sistema estiver fora do ar",
+        text:"Às vezes o banco não consegue resolver na hora: sistema caiu, falta um documento, precisa de outra agência. Isso acontece com todo mundo.",
+        who:"Você pode perguntar", say:"“O que eu faço agora? Preciso voltar outro dia?”",
+        options:[
+          { t:"Perguntar o próximo passo", f:"Isso. Saia sabendo exatamente o que fazer e quando voltar." },
+          { t:"Pedir para anotar o que falta", f:"Peça por escrito: quais documentos levar e para onde ir. Papel não esquece." }
+        ],
+        surprise:"Se você ficar muito cansado ou sobrecarregado, pode ir embora e voltar outro dia. Resolver depois também é resolver." },
+      { title:"Saindo com o comprovante",
+        text:"Antes de sair, peça o comprovante ou o número do protocolo. É a prova de que você esteve lá e do que foi combinado.",
+        who:"Você pode dizer", say:"“Pode me dar o comprovante ou o número do protocolo?”",
+        options:[
+          { t:"Pedir comprovante em papel", f:"Guarde na carteira. Se der problema depois, o papel prova o atendimento." },
+          { t:"Tirar foto do comprovante", f:"Também serve. Foto no celular é mais difícil de perder que papel solto." }
+        ],
+        surprise:"Se esquecer de pedir e já tiver saído, tudo bem: anote o dia e o horário da visita. Isso já ajuda se precisar reclamar depois." }
+    ]
+  }
+];
+
+var ensaioHome = document.getElementById("ensaio-home");
+var ensaioRun = document.getElementById("ensaio-run");
+var ensaioDone = document.getElementById("ensaio-done");
+var currentSit = null, currentStep = 0;
+
+document.getElementById("situation-list").innerHTML = SITUATIONS.map(function(s){
+  return '<button class="situation" data-sit="' + s.id + '"><strong>' + s.icon + " " + esc(s.title) +
+    "</strong><span>" + esc(s.desc) + "</span></button>";
+}).join("");
+Array.prototype.forEach.call(document.querySelectorAll("[data-sit]"), function(btn){
+  btn.addEventListener("click", function(){
+    currentSit = SITUATIONS.filter(function(s){ return s.id === btn.getAttribute("data-sit"); })[0];
+    currentStep = 0;
+    ensaioHome.hidden = true; ensaioDone.hidden = true; ensaioRun.hidden = false;
+    renderStep();
+    window.scrollTo(0,0);
+  });
+});
+
+function renderStep(){
+  stopSpeech();
+  var step = currentSit.steps[currentStep];
+  var total = currentSit.steps.length;
+  document.getElementById("step-progress").textContent =
+    currentSit.icon + " " + currentSit.title + " · Passo " + (currentStep+1) + " de " + total;
+  document.getElementById("step-progress-fill").style.width = ((currentStep+1)/total*100) + "%";
+  document.getElementById("step-title").textContent = step.title;
+  document.getElementById("step-text").textContent = step.text;
+
+  var sayBox = document.getElementById("step-say");
+  if (step.say){
+    sayBox.hidden = false;
+    document.getElementById("step-say-who").textContent = step.who || "";
+    document.getElementById("step-say-text").textContent = step.say;
+  } else sayBox.hidden = true;
+
+  var fb = document.getElementById("step-feedback");
+  fb.classList.remove("show"); fb.textContent = "";
+
+  var optWrap = document.getElementById("step-options");
+  optWrap.innerHTML = step.options.map(function(o,i){
+    return '<button class="option" data-opt="' + i + '" aria-pressed="false">' + esc(o.t) + "</button>";
+  }).join("");
+  Array.prototype.forEach.call(optWrap.querySelectorAll("[data-opt]"), function(btn){
+    btn.addEventListener("click", function(){
+      Array.prototype.forEach.call(optWrap.querySelectorAll("[data-opt]"), function(b){
+        b.setAttribute("aria-pressed", b===btn ? "true" : "false");
+      });
+      fb.textContent = "🌿 " + step.options[Number(btn.getAttribute("data-opt"))].f;
+      fb.classList.add("show");
+    });
+  });
+
+  var sur = document.getElementById("step-surprise");
+  if (step.surprise){
+    sur.hidden = false;
+    document.getElementById("step-surprise-text").textContent = step.surprise;
+  } else sur.hidden = true;
+
+  document.getElementById("step-back").disabled = currentStep === 0;
+  document.getElementById("step-next").textContent =
+    currentStep === total-1 ? "Terminar ✓" : "Avançar →";
+}
+
+document.getElementById("step-next").addEventListener("click", function(){
+  if (currentStep < currentSit.steps.length - 1){
+    currentStep++; renderStep(); window.scrollTo(0,0);
+  } else {
+    stopSpeech();
+    ensaioRun.hidden = true; ensaioDone.hidden = false;
+    document.getElementById("done-text").textContent =
+      "Você treinou “" + currentSit.title + "” do começo ao fim. Na hora de verdade, pode ser um pouco diferente — e tudo bem. Você já sabe o caminho.";
+    document.getElementById("done-tip").textContent = currentSit.tip;
+    window.scrollTo(0,0);
+  }
+});
+document.getElementById("step-back").addEventListener("click", function(){
+  if (currentStep > 0){ currentStep--; renderStep(); window.scrollTo(0,0); }
+});
+function ensaioToHome(){
+  stopSpeech();
+  ensaioRun.hidden = true; ensaioDone.hidden = true; ensaioHome.hidden = false;
+  window.scrollTo(0,0);
+}
+document.getElementById("step-quit").addEventListener("click", ensaioToHome);
+document.getElementById("done-home").addEventListener("click", ensaioToHome);
+document.getElementById("done-again").addEventListener("click", function(){
+  currentStep = 0;
+  ensaioDone.hidden = true; ensaioRun.hidden = false;
+  renderStep(); window.scrollTo(0,0);
+});
+document.getElementById("done-download").addEventListener("click", function(){
+  var lines = ["CalmaMapa — Ensaio social: " + currentSit.title, "(roteiro guiado de demonstração)", ""];
+  currentSit.steps.forEach(function(step,i){
+    lines.push("Passo " + (i+1) + ": " + step.title);
+    lines.push(step.text);
+    if (step.say) lines.push((step.who || "Frase") + ": " + step.say);
+    step.options.forEach(function(o){ lines.push("  • " + o.t + " — " + o.f); });
+    if (step.surprise) lines.push("  Imprevisto: " + step.surprise);
+    lines.push("");
+  });
+  lines.push("Leve com você: " + currentSit.tip);
+  downloadText("calmamapa-ensaio-" + currentSit.id + ".txt", lines.join("\n"));
+});
+
+/* ---------- voz do navegador ---------- */
+function stopSpeech(){
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+document.getElementById("step-listen").addEventListener("click", function(){
+  if (!("speechSynthesis" in window)){
+    var fb = document.getElementById("step-feedback");
+    fb.textContent = "Este navegador não tem voz para ler em voz alta. Você pode ler o passo na tela, sem pressa.";
+    fb.classList.add("show");
+    return;
+  }
+  if (window.speechSynthesis.speaking){ stopSpeech(); return; }
+  var step = currentSit.steps[currentStep];
+  var text = step.title + ". " + step.text +
+    (step.say ? " " + (step.who || "") + ": " + step.say : "") +
+    (step.surprise ? " E se acontecer um imprevisto? " + step.surprise : "");
+  var utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "pt-BR";
+  utter.rate = 0.95;
+  var voices = window.speechSynthesis.getVoices();
+  for (var i=0;i<voices.length;i++){
+    if (voices[i].lang && voices[i].lang.toLowerCase().indexOf("pt") === 0){ utter.voice = voices[i]; break; }
+  }
+  window.speechSynthesis.speak(utter);
+});
+
+renderPlaces();
+})();
+</script>
+</body>
+</html>
